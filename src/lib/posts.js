@@ -1,7 +1,8 @@
 import { marked } from 'marked'
 
 // 用 Vite 的 glob 在构建期扫描 src/content 下所有 .md 文章
-const modules = import.meta.glob('/src/content/*.md', { as: 'raw', eager: true })
+// 用相对路径匹配，避免 Windows 上盘符大小写不一致导致 Vite 生成错误的绝对路径
+const modules = import.meta.glob('../content/*.md', { as: 'raw', eager: true })
 
 // 解析 Markdown 文件顶部的 YAML frontmatter（仅支持简单 key: value 行）
 export function parseFrontmatter(raw) {

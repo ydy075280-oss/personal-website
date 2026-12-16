@@ -9,7 +9,9 @@ import {
 } from 'node:fs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-const contentDir = join(__dirname, 'src/content')
+// Windows 上 Node 模块 ID 使用大写盘符，而 process.cwd() 可能是小写；统一为大写避免 Vite 解析失败
+const projectRoot = /^[a-z]:/.test(__dirname) ? __dirname[0].toUpperCase() + __dirname.slice(1) : __dirname
+const contentDir = join(projectRoot, 'src/content')
 const imagesDir = join(contentDir, 'images')
 
 const MIME = {
@@ -559,6 +561,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
   return {
+    root: projectRoot,
     plugins: [react(), buildSitePlugin(), devApiPlugin(env)],
     build: {
       // 服务器上可直接把产物输出到 nginx 网站目录：
