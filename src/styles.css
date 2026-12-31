@@ -3029,3 +3029,120 @@ main {
     transition: none;
   }
 }
+
+/* ===== 邮件 / RSS 订阅模块（Follow.it） ===== */
+.subscribe-box {
+  max-width: 780px;
+  margin: 64px auto 0;
+  padding: 28px 32px;
+  background: var(--dirt-bg-soft);
+  border: 1px solid var(--dirt-line);
+  border-radius: 12px;
+}
+
+.subscribe-box--compact {
+  max-width: none;
+  margin: 32px 0 0;
+  padding: 24px 28px;
+}
+
+.subscribe-box-title {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--dirt-ink);
+  letter-spacing: 0.02em;
+}
+
+.subscribe-box-desc {
+  margin: 0 0 18px;
+  font-size: 0.88rem;
+  color: var(--dirt-sub);
+}
+
+.subscribe-box-form {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.subscribe-box-form input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid var(--dirt-line);
+  background: #faf8f4;
+  color: var(--dirt-ink);
+  font-size: 0.92rem;
+  outline: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.subscribe-box-form input::placeholder {
+  color: var(--dirt-muted);
+}
+
+.subscribe-box-form input:focus {
+  border-color: var(--dirt-accent);
+  background: #ffffff;
+}
+
+.subscribe-box-form button {
+  flex: 0 0 auto;
+  height: 44px;
+  padding: 0 24px;
+  border: none;
+  border-radius: 8px;
+  background: var(--dirt-ink);
+  color: var(--dirt-bg);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.subscribe-box-form button:hover {
+  background: var(--dirt-accent);
+}
+
+.subscribe-box-meta {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--dirt-muted);
+}
+
+.subscribe-box-meta a {
+  color: var(--dirt-sub);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.subscribe-box-meta a:hover {
+  color: var(--dirt-accent);
+}
+
+.subscribe-box-powered {
+  color: var(--dirt-muted) !important;
+}
+
+.subscribe-box-sep {
+  opacity: 0.5;
+}
+
+@media (max-width: 640px) {
+  .subscribe-box,
+  .subscribe-box--compact {
+    padding: 22px 20px;
+  }
+
+  .subscribe-box-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

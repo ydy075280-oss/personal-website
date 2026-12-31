@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePosts } from '../lib/posts'
+import SubscribeBox from './SubscribeBox'
 
 export default function InsightsList() {
   const { posts: insights, loading, error, refresh } = usePosts()
@@ -72,6 +73,8 @@ export default function InsightsList() {
         <h2>洞察画廊</h2>
         <p>这里是我关于社会/设计/政治哲学的观察与思考</p>
       </div>
+
+      <SubscribeBox compact />
 
       {loading && insights.length === 0 ? (
         <div style={{ padding: '48px 0', color: '#8d877c' }}>正在从独立博客加载文章…</div>

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { usePosts, renderPostHtml } from '../lib/posts'
+import SubscribeBox from './SubscribeBox'
 
 export default function Post({ slug, onBack }) {
   const { posts, loading, error, refresh } = usePosts()
@@ -73,6 +74,8 @@ export default function Post({ slug, onBack }) {
           dangerouslySetInnerHTML={{ __html: html }}
         />
       </article>
+
+      <SubscribeBox />
 
       <nav className="post-nav">
         {prev && (
