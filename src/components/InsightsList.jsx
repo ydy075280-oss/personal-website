@@ -69,12 +69,13 @@ export default function InsightsList() {
 
   return (
     <div className={`insights-list-page ${visible ? 'is-visible' : ''}`} ref={pageRef}>
-      <div className="section-header">
-        <h2>洞察画廊</h2>
-        <p>这里是我关于社会/设计/政治哲学的观察与思考</p>
+      <div className="section-header insights-header-with-subscribe">
+        <div className="insights-header-copy">
+          <h2>洞察画廊</h2>
+          <p>这里是我关于社会/设计/政治哲学的观察与思考</p>
+        </div>
+        <SubscribeBox compact />
       </div>
-
-      <SubscribeBox compact />
 
       {loading && insights.length === 0 ? (
         <div style={{ padding: '48px 0', color: '#8d877c' }}>正在从独立博客加载文章…</div>

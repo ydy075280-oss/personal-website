@@ -3551,6 +3551,17 @@ main {
 }
 
 /* ===== 邮件 / RSS 订阅模块（Follow.it） ===== */
+.insights-header-with-subscribe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.insights-header-copy {
+  min-width: 0;
+}
+
 .subscribe-box {
   max-width: 780px;
   margin: 64px auto 0;
@@ -3561,9 +3572,20 @@ main {
 }
 
 .subscribe-box--compact {
-  max-width: none;
-  margin: 32px 0 0;
-  padding: 24px 28px;
+  flex: 0 0 388px;
+  width: 388px;
+  max-width: 100%;
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: 10px;
+}
+
+.subscribe-box-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
 }
 
 .subscribe-box-title {
@@ -3572,6 +3594,23 @@ main {
   font-weight: 700;
   color: var(--dirt-ink);
   letter-spacing: 0.02em;
+}
+
+.subscribe-box--compact .subscribe-box-title {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.subscribe-box-rss {
+  font-size: 0.76rem;
+  color: var(--dirt-muted);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.subscribe-box-rss:hover {
+  color: var(--dirt-accent);
 }
 
 .subscribe-box-desc {
@@ -3586,6 +3625,10 @@ main {
   align-items: center;
 }
 
+.subscribe-box--compact .subscribe-box-form {
+  gap: 8px;
+}
+
 .subscribe-box-form input {
   flex: 1 1 auto;
   min-width: 0;
@@ -3598,6 +3641,12 @@ main {
   font-size: 0.92rem;
   outline: none;
   transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.subscribe-box--compact .subscribe-box-form input {
+  height: 38px;
+  padding: 0 12px;
+  font-size: 0.86rem;
 }
 
 .subscribe-box-form input::placeholder {
@@ -3622,6 +3671,12 @@ main {
   letter-spacing: 0.04em;
   cursor: pointer;
   transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.subscribe-box--compact .subscribe-box-form button {
+  height: 38px;
+  padding: 0 18px;
+  font-size: 0.85rem;
 }
 
 .subscribe-box-form button:hover {
@@ -3655,13 +3710,25 @@ main {
   opacity: 0.5;
 }
 
-@media (max-width: 640px) {
-  .subscribe-box,
+@media (max-width: 900px) {
+  .insights-header-with-subscribe {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+  }
+
   .subscribe-box--compact {
+    flex: none;
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .subscribe-box {
     padding: 22px 20px;
   }
 
-  .subscribe-box-form {
+  .subscribe-box:not(.subscribe-box--compact) .subscribe-box-form {
     flex-direction: column;
     align-items: stretch;
   }

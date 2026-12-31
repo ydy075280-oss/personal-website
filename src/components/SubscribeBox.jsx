@@ -6,11 +6,43 @@ const FOLLOW_IT_ACTION =
 export default function SubscribeBox({ compact = false }) {
   const rssUrl = `${BLOG_BASE_URL}/feed.xml`
 
+  if (compact) {
+    return (
+      <section className="subscribe-box subscribe-box--compact" aria-label="订阅新文章">
+        <div className="subscribe-box-head">
+          <h3 className="subscribe-box-title">邮件订阅新文章</h3>
+          <a
+            href={rssUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="subscribe-box-rss"
+          >
+            RSS ↗
+          </a>
+        </div>
+
+        <form
+          className="subscribe-box-form"
+          action={FOLLOW_IT_ACTION}
+          method="post"
+          target="_blank"
+        >
+          <input
+            type="email"
+            name="email"
+            required
+            placeholder="请输入您的邮箱"
+            spellCheck={false}
+            aria-label="电子邮箱"
+          />
+          <button type="submit">订阅</button>
+        </form>
+      </section>
+    )
+  }
+
   return (
-    <section
-      className={`subscribe-box ${compact ? 'subscribe-box--compact' : ''}`}
-      aria-label="订阅新文章"
-    >
+    <section className="subscribe-box" aria-label="订阅新文章">
       <div className="subscribe-box-copy">
         <h3 className="subscribe-box-title">通过电子邮件获取新文章</h3>
         <p className="subscribe-box-desc">
