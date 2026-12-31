@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { renderMarkdown, getAllPosts } from '../lib/posts'
+import { renderMarkdown, getAllPosts, fetchPosts } from '../lib/posts'
 import { fetchWorks, markWorksUpdated, getWorkCover } from '../lib/works'
 
 function isNotionUrl(url) {
@@ -80,7 +80,13 @@ export default function Studio({ onOpenPost }) {
 
   const activeWork = works.find((w) => w.id === activeWorkId) || null
 
-  const refreshPosts = () => setPosts(getAllPosts())
+  const refreshPosts = () => {
+    fetchPosts({ force: true }).then(setPosts).catch(() => setPosts(getAllPosts()))
+  }
+
+  useEffect(() => {
+    fetchPosts().then(setPosts).catch(() => {})
+  }, [])
 
   // 读取作品列表；没有封面的作品，自动把图库第一张设为首页图（一次性补齐）
   const refreshWorks = async () => {

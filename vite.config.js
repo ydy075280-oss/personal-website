@@ -182,7 +182,9 @@ function feedSortKey(meta) {
 
 function buildFeed(siteUrl, distDir) {
   const base = siteUrl.endsWith('/') ? siteUrl : siteUrl + '/'
-  const files = readdirSync(contentDir).filter((f) => f.endsWith('.md'))
+  const files = existsSync(contentDir)
+    ? readdirSync(contentDir).filter((f) => f.endsWith('.md'))
+    : []
   const items = files
     .map((f) => {
       const raw = readFileSync(join(contentDir, f), 'utf8')

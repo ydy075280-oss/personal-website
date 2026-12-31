@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { getAllPosts } from '../lib/posts'
-
-const insights = getAllPosts()
+import { usePosts } from '../lib/posts'
 
 export default function InsightsList() {
+  const { posts: insights, loading, error, refresh } = usePosts()
   const [visible, setVisible] = useState(false)
   const pageRef = useRef(null)
 
@@ -61,7 +60,7 @@ export default function InsightsList() {
       blockIo.disconnect()
       if (itemIo) itemIo.disconnect()
     }
-  }, [])
+  }, [insights.length])
 
   const openPost = (slug) => {
     window.location.hash = `#/post/${encodeURIComponent(slug)}`
@@ -74,26 +73,37 @@ export default function InsightsList() {
         <p>这里是我关于社会/设计/政治哲学的观察与思考</p>
       </div>
 
-      <div className="insights-long-list">
-        {insights.map((item, idx) => (
-          <div
-            key={item.slug}
-            className="insights-long-item"
-            onClick={() => openPost(item.slug)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => { if (e.key === 'Enter') openPost(item.slug) }}
-          >
-            <div className="insights-long-main">
-              <span className="insights-long-title">{item.title}</span>
-              <p className="insights-long-excerpt">{item.excerpt}</p>
+      {loading && insights.length === 0 ? (
+        <div style={{ padding: '48px 0', color: '#8d877c' }}>正在从独立博客加载文章…</div>
+      ) : error && insights.length === 0 ? (
+        <div style={{ padding: '48px 0', color: '#8d877c' }}>
+          <p style={{ marginBottom: '12px' }}>{error}</p>
+          <button className="article-read-more" onClick={() => refresh(true)}>
+            重新加载
+          </button>
+        </div>
+      ) : (
+        <div className="insights-long-list">
+          {insights.map((item) => (
+            <div
+              key={item.slug}
+              className="insights-long-item"
+              onClick={() => openPost(item.slug)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === 'Enter') openPost(item.slug) }}
+            >
+              <div className="insights-long-main">
+                <span className="insights-long-title">{item.title}</span>
+                <p className="insights-long-excerpt">{item.excerpt}</p>
+              </div>
+              <span className="insights-long-sub">
+                {item.tag} · {item.date}
+              </span>
             </div>
-            <span className="insights-long-sub">
-              {item.tag} · {item.date}
-            </span>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

@@ -1,18 +1,20 @@
 import { useState, useEffect, useRef } from 'react'
-import { getAllPosts } from '../lib/posts'
+import { usePosts } from '../lib/posts'
 
-// 数据来自 src/content/*.md（import.meta.glob 扫描），保存即发布
+// 数据来自独立 Jekyll 博客的 posts.json，发新文章无需重建主站
 // 首页只展示最新的 6 篇，其余通过「更多」进入洞察列表页查看
 const HOME_POST_LIMIT = 6
-const insights = getAllPosts().slice(0, HOME_POST_LIMIT)
 
 export default function Insights() {
+  const { posts, loading, error, refresh } = usePosts()
+  const insights = posts.slice(0, HOME_POST_LIMIT)
   const [activeIndex, setActiveIndex] = useState(0)
   const [direction, setDirection] = useState('down')
   const [visible, setVisible] = useState(false)
   const articlesRef = useRef(null)
   const sectionRef = useRef(null)
-  const active = insights[activeIndex]
+  const safeIndex = insights.length > 0 ? Math.min(activeIndex, insights.length - 1) : 0
+  const active = insights[safeIndex]
 
   // 标题在区块进入视口时显示；文章条目逐条监听：
   // 已在视口内（含上方）的直接显示，位于下方还没滚到的等滚进来时再弹出。
@@ -70,11 +72,11 @@ export default function Insights() {
       blockIo.disconnect()
       if (itemIo) itemIo.disconnect()
     }
-  }, [])
+  }, [insights.length])
 
   useEffect(() => {
     const el = articlesRef.current
-    if (!el) return
+    if (!el || insights.length === 0) return
 
     let lastWheelTime = 0
     const onWheel = (e) => {
@@ -84,13 +86,13 @@ export default function Insights() {
       lastWheelTime = now
 
       const dir = e.deltaY > 0 ? 1 : -1
-      const atStart = activeIndex === 0
-      const atEnd = activeIndex === insights.length - 1
+      const atStart = safeIndex === 0
+      const atEnd = safeIndex === insights.length - 1
 
       if ((dir === -1 && atStart) || (dir === 1 && atEnd)) return
 
       e.preventDefault()
-      const next = activeIndex + dir
+      const next = safeIndex + dir
       if (next >= 0 && next < insights.length) {
         setDirection(dir > 0 ? 'down' : 'up')
         setActiveIndex(next)
@@ -99,11 +101,11 @@ export default function Insights() {
 
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [activeIndex])
+  }, [safeIndex, insights.length])
 
   const handleTocClick = (idx) => {
-    if (idx === activeIndex) return
-    setDirection(idx > activeIndex ? 'down' : 'up')
+    if (idx === safeIndex) return
+    setDirection(idx > safeIndex ? 'down' : 'up')
     setActiveIndex(idx)
   }
 
@@ -127,62 +129,79 @@ export default function Insights() {
         </div>
       </div>
 
-      <div className="works-reader">
-        {/* 左侧目录 */}
-        <div className="works-toc">
-          {insights.map((item, idx) => (
-            <div
-              key={item.slug}
-              className={`toc-item ${activeIndex === idx ? 'active' : ''}`}
-              onClick={() => handleTocClick(idx)}
-            >
-              <div className="toc-title">{item.title}</div>
-              <div className="toc-meta">
-                <span>{item.tag}</span>
-                <span>{item.date}</span>
-              </div>
-            </div>
-          ))}
+      {loading && insights.length === 0 ? (
+        <div className="works-reader">
+          <div className="works-articles" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '48px 0', color: '#8d877c' }}>
+            正在从独立博客加载最新文章…
+          </div>
         </div>
-
-        {/* 右侧文章 */}
-        <div className="works-articles" ref={articlesRef}>
-          <article
-            className={`work-article slide-${direction}`}
-            key={active.slug}
-          >
-            <div className="article-header">
-              <h3 className="article-title">{active.title}</h3>
-              <div className="article-meta">
-                <span>{active.tag}</span>
-                <span>·</span>
-                <span>{active.date}</span>
-              </div>
-            </div>
-            <div className="article-body">
-              <p>{active.excerpt}</p>
-            </div>
-            <div className="article-tags">
-              <span className="article-tag">{active.tag}</span>
-              <button
-                className="article-read-more"
-                onClick={() => openPost(active.slug)}
+      ) : error && insights.length === 0 ? (
+        <div className="works-reader">
+          <div className="works-articles" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '48px 0', color: '#8d877c' }}>
+            <p style={{ marginBottom: '12px' }}>{error}</p>
+            <button className="article-read-more" onClick={() => refresh(true)}>
+              重新加载
+            </button>
+          </div>
+        </div>
+      ) : active ? (
+        <div className="works-reader">
+          {/* 左侧目录 */}
+          <div className="works-toc">
+            {insights.map((item, idx) => (
+              <div
+                key={item.slug}
+                className={`toc-item ${safeIndex === idx ? 'active' : ''}`}
+                onClick={() => handleTocClick(idx)}
               >
-                阅读全文 →
-              </button>
-            </div>
+                <div className="toc-title">{item.title}</div>
+                <div className="toc-meta">
+                  <span>{item.tag}</span>
+                  <span>{item.date}</span>
+                </div>
+              </div>
+            ))}
+          </div>
 
-            {/* 滚动提示 */}
-            <div className="scroll-hint">
-              {activeIndex < insights.length - 1 ? (
-                <span>↓ 滚动查看下一篇：{insights[activeIndex + 1].title}</span>
-              ) : (
-                <span>↑ 已是最后一篇，向上滚动返回</span>
-              )}
-            </div>
-          </article>
+          {/* 右侧文章 */}
+          <div className="works-articles" ref={articlesRef}>
+            <article
+              className={`work-article slide-${direction}`}
+              key={active.slug}
+            >
+              <div className="article-header">
+                <h3 className="article-title">{active.title}</h3>
+                <div className="article-meta">
+                  <span>{active.tag}</span>
+                  <span>·</span>
+                  <span>{active.date}</span>
+                </div>
+              </div>
+              <div className="article-body">
+                <p>{active.excerpt}</p>
+              </div>
+              <div className="article-tags">
+                <span className="article-tag">{active.tag}</span>
+                <button
+                  className="article-read-more"
+                  onClick={() => openPost(active.slug)}
+                >
+                  阅读全文 →
+                </button>
+              </div>
+
+              {/* 滚动提示 */}
+              <div className="scroll-hint">
+                {safeIndex < insights.length - 1 ? (
+                  <span>↓ 滚动查看下一篇：{insights[safeIndex + 1].title}</span>
+                ) : (
+                  <span>↑ 已是最后一篇，向上滚动返回</span>
+                )}
+              </div>
+            </article>
+          </div>
         </div>
-      </div>
+      ) : null}
     </div>
   )
 }

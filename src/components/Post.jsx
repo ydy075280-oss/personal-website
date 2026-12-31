@@ -1,7 +1,36 @@
-import { getPost, renderMarkdown, getAllPosts } from '../lib/posts'
+import { useEffect } from 'react'
+import { usePosts, renderPostHtml } from '../lib/posts'
 
 export default function Post({ slug, onBack }) {
-  const post = getPost(slug)
+  const { posts, loading, error, refresh } = usePosts()
+  const post = posts.find((p) => p.slug === slug)
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [slug])
+
+  if (loading && !post) {
+    return (
+      <div className="post-page">
+        <div className="post-empty">
+          <p>正在加载文章…</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (error && !post) {
+    return (
+      <div className="post-page">
+        <div className="post-empty">
+          <p>{error}</p>
+          <button className="post-back" onClick={() => refresh(true)}>
+            重新加载
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   if (!post) {
     return (
@@ -16,8 +45,7 @@ export default function Post({ slug, onBack }) {
     )
   }
 
-  const html = renderMarkdown(post.content)
-  const posts = getAllPosts()
+  const html = renderPostHtml(post)
   const idx = posts.findIndex((p) => p.slug === post.slug)
   const prev = idx > 0 ? posts[idx - 1] : null
   const next = idx >= 0 && idx < posts.length - 1 ? posts[idx + 1] : null
