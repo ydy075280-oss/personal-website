@@ -92,13 +92,13 @@ Step '打包源码（排除 .git / node_modules / 构建产物）'
 $excludes = @(
     '--exclude=.git',
     '--exclude=node_modules',
-    '--exclude=dist',
-    '--exclude=dist-new',
-    '--exclude=dist-update',
+    '--exclude=dist*',
     '--exclude=var',
     '--exclude=*.zip',
     '--exclude=*.log',
-    '--exclude=vite-pid.txt'
+    '--exclude=vite-pid.txt',
+    '--exclude=./tools',
+    '--exclude=./src/design-console'
 )
 
 & tar -czf $Archive @excludes -C $ProjectRoot '.'

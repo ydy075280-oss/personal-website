@@ -4,9 +4,669 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="创造试验室 - 研究文化、技术与生活方式，并创造未来产品" />
-    <title>创造试验室 | Creative Laboratory</title>
+    <meta name="description" content="YANGZHI — 以工业设计为根基的设计研究者与跨学科创作者。用当代艺术的眼光解读产品，在人文社科与底层思维里追问设计之外的架构原理，并通过实体设计与 AI 小项目把思考落成可触摸、能使用的东西。" />
+    <title>YANGZHI — 设计研究者与跨学科创作者</title>
     <style>html { background-color: #f2efe9; }</style>
+    <link rel="stylesheet" href="/src/design-console/generated.css" data-design-console>
+    <script data-design-console-highlight>(() => {
+  if (window.__DESIGN_CONSOLE_BRIDGE__) return
+  window.__DESIGN_CONSOLE_BRIDGE__ = true
+
+  const LIVE_STYLE_ID = 'design-console-live-style'
+  const OVERLAY_ID = 'design-console-overlay-root'
+  const COMPARE_BADGE_ID = 'design-console-compare-badge'
+  const PULSE_STYLE_ID = 'design-console-pulse-style'
+
+  let inspectMode = false
+  let hoveredEl = null
+  let compareOriginal = false
+  let cachedLiveCss = ''
+  let activeHighlight = null // { tokenId, selectors, label, value, showBoxModel, media, subtle }
+  let rafId = null
+  let scrollTrackTimer = null
+
+  function ensurePulseStyle() {
+    if (document.getElementById(PULSE_STYLE_ID)) return
+    const style = document.createElement('style')
+    style.id = PULSE_STYLE_ID
+    style.textContent = `
+      @keyframes dc-pulse-ring {
+        0% { box-shadow: 0 0 0 0 rgba(193, 80, 46, 0.55); }
+        70% { box-shadow: 0 0 0 10px rgba(193, 80, 46, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(193, 80, 46, 0); }
+      }
+    `
+    document.head.appendChild(style)
+  }
+
+  function ensureLiveStyle() {
+    let style = document.getElementById(LIVE_STYLE_ID)
+    if (!style) {
+      style = document.createElement('style')
+      style.id = LIVE_STYLE_ID
+      document.head.appendChild(style)
+    }
+    return style
+  }
+
+  function ensureOverlayRoot() {
+    ensurePulseStyle()
+    let root = document.getElementById(OVERLAY_ID)
+    if (!root) {
+      root = document.createElement('div')
+      root.id = OVERLAY_ID
+      Object.assign(root.style, {
+        position: 'fixed',
+        inset: '0',
+        pointerEvents: 'none',
+        zIndex: '2147483645',
+        overflow: 'hidden',
+      })
+      document.documentElement.appendChild(root)
+    }
+    return root
+  }
+
+  function clearOverlay() {
+    const root = document.getElementById(OVERLAY_ID)
+    if (root) root.innerHTML = ''
+  }
+
+  function addBox(root, rect, styles) {
+    if (rect.width <= 0 && rect.height <= 0) return
+    const div = document.createElement('div')
+    Object.assign(div.style, {
+      position: 'fixed',
+      left: `${rect.left}px`,
+      top: `${rect.top}px`,
+      width: `${Math.max(0, rect.width)}px`,
+      height: `${Math.max(0, rect.height)}px`,
+      boxSizing: 'border-box',
+      pointerEvents: 'none',
+      ...styles,
+    })
+    root.appendChild(div)
+  }
+
+  function addHudPill(root, text, tone = 'dark') {
+    const pill = document.createElement('div')
+    pill.textContent = text
+    const bg = tone === 'warn' ? '#92400e' : tone === 'blue' ? '#1d4ed8' : '#1c1a17'
+    Object.assign(pill.style, {
+      position: 'fixed',
+      top: '14px',
+      left: '50%',
+      transform: 'translateX(-50%)',
+      maxWidth: 'calc(100vw - 32px)',
+      padding: '7px 14px',
+      borderRadius: '999px',
+      background: bg,
+      color: '#fff',
+      fontFamily: 'system-ui, -apple-system, sans-serif',
+      fontSize: '12px',
+      fontWeight: '500',
+      lineHeight: '1.35',
+      boxShadow: '0 8px 26px rgba(0,0,0,0.24)',
+      pointerEvents: 'none',
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      zIndex: '2147483646',
+    })
+    root.appendChild(pill)
+  }
+
+  function drawElementOverlay(el, options = {}) {
+    const root = ensureOverlayRoot()
+    const tag = el.tagName.toLowerCase()
+    const isFullPage = tag === 'body' || tag === 'html'
+    const cs = getComputedStyle(el)
+
+    if (isFullPage) {
+      addBox(root, {
+        left: 6,
+        top: 6,
+        width: window.innerWidth - 12,
+        height: window.innerHeight - 12,
+      }, {
+        border: '2px dashed #c1502e',
+        borderRadius: '8px',
+        background: options.subtle ? 'transparent' : 'rgba(193, 80, 46, 0.04)',
+      })
+      if (options.label) {
+        addHudPill(root, `全页生效 (${tag}) · ${options.label}${options.value ? ` = ${options.value}` : ''}`)
+      }
+      return
+    }
+
+    const rect = el.getBoundingClientRect()
+    const showBoxModel = Boolean(options.showBoxModel)
+
+    if (showBoxModel) {
+      const mt = parseFloat(cs.marginTop) || 0
+      const mr = parseFloat(cs.marginRight) || 0
+      const mb = parseFloat(cs.marginBottom) || 0
+      const ml = parseFloat(cs.marginLeft) || 0
+      const pt = parseFloat(cs.paddingTop) || 0
+      const pr = parseFloat(cs.paddingRight) || 0
+      const pb = parseFloat(cs.paddingBottom) || 0
+      const pl = parseFloat(cs.paddingLeft) || 0
+
+      // Margin bands (amber)
+      const marginBg = 'rgba(245, 158, 11, 0.24)'
+      if (mt > 0) addBox(root, { left: rect.left - ml, top: rect.top - mt, width: rect.width + ml + mr, height: mt }, { background: marginBg })
+      if (mb > 0) addBox(root, { left: rect.left - ml, top: rect.bottom, width: rect.width + ml + mr, height: mb }, { background: marginBg })
+      if (ml > 0) addBox(root, { left: rect.left - ml, top: rect.top, width: ml, height: rect.height }, { background: marginBg })
+      if (mr > 0) addBox(root, { left: rect.right, top: rect.top, width: mr, height: rect.height }, { background: marginBg })
+
+      // Padding bands (emerald)
+      const padBg = 'rgba(16, 185, 129, 0.24)'
+      if (pt > 0) addBox(root, { left: rect.left, top: rect.top, width: rect.width, height: pt }, { background: padBg })
+      if (pb > 0) addBox(root, { left: rect.left, top: rect.bottom - pb, width: rect.width, height: pb }, { background: padBg })
+      if (pl > 0) addBox(root, { left: rect.left, top: rect.top + pt, width: pl, height: rect.height - pt - pb }, { background: padBg })
+      if (pr > 0) addBox(root, { left: rect.right - pr, top: rect.top + pt, width: pr, height: rect.height - pt - pb }, { background: padBg })
+    }
+
+    const borderColor = options.inspect ? '#2563eb' : '#c1502e'
+    const fillColor = options.subtle
+      ? 'transparent'
+      : (options.inspect ? 'rgba(37, 99, 235, 0.09)' : 'rgba(193, 80, 46, 0.09)')
+
+    addBox(root, rect, {
+      border: `2px solid ${borderColor}`,
+      background: fillColor,
+      borderRadius: cs.borderRadius || '2px',
+      animation: options.pulse ? 'dc-pulse-ring 0.9s ease-out 2' : 'none',
+    })
+
+    if (options.label) {
+      const badge = document.createElement('div')
+      const sizeText = `${Math.round(rect.width)}×${Math.round(rect.height)}`
+      const countText = options.totalCount > 1 ? ` · 共 ${options.totalCount} 处` : ''
+      const valText = options.value ? ` = ${options.value}` : ''
+      badge.textContent = `${options.label}${valText} (${sizeText}${countText})`
+
+      const top = rect.top > 34
+        ? Math.min(window.innerHeight - 32, rect.top - 30)
+        : Math.max(8, Math.min(window.innerHeight - 32, rect.bottom + 6))
+      const left = Math.max(8, Math.min(window.innerWidth - 320, rect.left))
+
+      Object.assign(badge.style, {
+        position: 'fixed',
+        left: `${left}px`,
+        top: `${top}px`,
+        maxWidth: 'calc(100vw - 24px)',
+        padding: '5px 10px',
+        background: options.inspect ? '#1d4ed8' : '#1c1a17',
+        color: '#fff',
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+        fontSize: '11px',
+        lineHeight: '1.35',
+        borderRadius: '6px',
+        boxShadow: '0 6px 20px rgba(0,0,0,0.26)',
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        pointerEvents: 'none',
+        zIndex: '2147483646',
+      })
+      root.appendChild(badge)
+    }
+  }
+
+  function sanitizeSelectorForQuery(rawSel) {
+    return String(rawSel || '')
+      // Strip double-colon pseudo-elements (::before, ::after, ::placeholder, ::-webkit-scrollbar*, etc.)
+      .replace(/::[a-zA-Z0-9_-]+(?:\([^)]*\))?/g, '')
+      // Strip interactive & single-colon pseudo-states
+      .replace(/:(hover|focus-visible|focus-within|focus|active|visited|target|checked|disabled|enabled|placeholder-shown|before|after)\b/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+  }
+
+  function queryMatchedElements(selectors) {
+    const matched = []
+    const seen = new Set()
+    for (const rawSel of selectors || []) {
+      const parts = String(rawSel || '').split(',')
+      for (const part of parts) {
+        const sel = sanitizeSelectorForQuery(part)
+        if (!sel || sel === ':root' || sel === '*' || sel.startsWith('@')) continue
+        try {
+          document.querySelectorAll(sel).forEach((el) => {
+            if (!seen.has(el)) {
+              seen.add(el)
+              matched.push(el)
+            }
+          })
+        } catch {}
+      }
+    }
+    return matched
+  }
+
+  function renderActiveHighlight(pulse = false) {
+    if (inspectMode) return
+    clearOverlay()
+    if (!activeHighlight) return
+
+    const root = ensureOverlayRoot()
+    const { selectors, label, value, showBoxModel, media, subtle, tokenId } = activeHighlight
+
+    // Check media query applicability if present
+    if (media) {
+      const mqText = media.replace(/^@media\s*/i, '').trim()
+      if (mqText && window.matchMedia && !window.matchMedia(mqText).matches) {
+        addHudPill(root, `该样式仅在 ${media} 视口下生效 — 请在上方切换平板/手机视口查看`, 'warn')
+        window.parent.postMessage({
+          type: 'design-console-highlight-result',
+          tokenId,
+          matchedCount: 0,
+          mediaMismatch: media,
+        }, '*')
+        return
+      }
+    }
+
+    const elements = queryMatchedElements(selectors)
+
+    if (!elements.length) {
+      // Check if it's a :root variable with no usages
+      const hint = selectors?.includes(':root')
+        ? `全局变量 ${label}（当前页面样式中尚未直接引用该变量）`
+        : `当前页面中未找到匹配元素：${label}`
+      addHudPill(root, hint, 'warn')
+      window.parent.postMessage({
+        type: 'design-console-highlight-result',
+        tokenId,
+        matchedCount: 0,
+      }, '*')
+      return
+    }
+
+    elements.slice(0, 16).forEach((el, idx) => {
+      drawElementOverlay(el, {
+        showBoxModel,
+        subtle,
+        pulse: pulse && idx === 0,
+        label: idx === 0 ? label : '',
+        value: idx === 0 ? value : '',
+        totalCount: elements.length,
+      })
+    })
+
+    window.parent.postMessage({
+      type: 'design-console-highlight-result',
+      tokenId,
+      matchedCount: elements.length,
+    }, '*')
+  }
+
+  function scheduleHighlightRender() {
+    if (!activeHighlight || inspectMode) return
+    if (rafId) cancelAnimationFrame(rafId)
+    rafId = requestAnimationFrame(() => {
+      rafId = null
+      renderActiveHighlight(false)
+    })
+  }
+
+  function applyLiveCss(css) {
+    cachedLiveCss = css || ''
+    const style = ensureLiveStyle()
+    style.textContent = compareOriginal ? '' : cachedLiveCss
+    scheduleHighlightRender()
+  }
+
+  function setCompareOriginal(active) {
+    compareOriginal = Boolean(active)
+    const style = ensureLiveStyle()
+    style.textContent = compareOriginal ? '' : cachedLiveCss
+
+    document.querySelectorAll('link[data-design-console]').forEach((link) => {
+      link.disabled = compareOriginal
+    })
+
+    let badge = document.getElementById(COMPARE_BADGE_ID)
+    if (compareOriginal) {
+      clearOverlay()
+      if (!badge) {
+        badge = document.createElement('div')
+        badge.id = COMPARE_BADGE_ID
+        badge.textContent = '对比模式：当前显示原始样式'
+        Object.assign(badge.style, {
+          position: 'fixed',
+          top: '12px',
+          right: '12px',
+          zIndex: '2147483647',
+          padding: '6px 12px',
+          borderRadius: '999px',
+          background: '#1c1a17',
+          color: '#fff',
+          fontSize: '12px',
+          fontFamily: 'system-ui, sans-serif',
+          boxShadow: '0 8px 24px rgba(0,0,0,0.25)',
+          pointerEvents: 'none',
+        })
+        document.documentElement.appendChild(badge)
+      }
+    } else {
+      if (badge) badge.remove()
+      scheduleHighlightRender()
+    }
+  }
+
+  function describeElement(el) {
+    const tag = el.tagName.toLowerCase()
+    const id = el.id ? `#${el.id}` : ''
+    const classes = Array.from(el.classList || []).filter(Boolean)
+    const classStr = classes.length ? `.${classes.slice(0, 2).join('.')}` : ''
+    const rect = el.getBoundingClientRect()
+    return `${tag}${id}${classStr} (${Math.round(rect.width)}×${Math.round(rect.height)})`
+  }
+
+  function collectMatchedSelectors(el) {
+    const result = new Set()
+    let cur = el
+    let depth = 0
+    while (cur && cur.nodeType === 1 && depth < 3) {
+      const tag = cur.tagName.toLowerCase()
+      if (depth === 0) {
+        result.add(tag)
+        if (cur.id) result.add(`#${cur.id}`)
+        for (const cls of cur.classList || []) {
+          result.add(`.${cls}`)
+          result.add(`${tag}.${cls}`)
+        }
+      }
+      cur = cur.parentElement
+      depth++
+    }
+    return {
+      tag: el.tagName.toLowerCase(),
+      id: el.id || '',
+      classes: Array.from(el.classList || []),
+      label: describeElement(el),
+      candidates: Array.from(result),
+    }
+  }
+
+  function matchSelectorsInDoc(el, selectors) {
+    const matched = []
+    for (const sel of selectors) {
+      if (!sel || sel === ':root') continue
+      const cleanSel = sanitizeSelectorForQuery(sel)
+      if (!cleanSel) continue
+      try {
+        if (el.matches(cleanSel)) matched.push(sel)
+      } catch {}
+    }
+    return matched
+  }
+
+  function onMouseMove(e) {
+    if (!inspectMode) return
+    const target = document.elementFromPoint(e.clientX, e.clientY)
+    if (!target || target === document.documentElement || target === document.body) return
+    if (target.closest && target.closest(`#${OVERLAY_ID}`)) return
+    hoveredEl = target
+    clearOverlay()
+    drawElementOverlay(target, {
+      inspect: true,
+      showBoxModel: true,
+      label: describeElement(target),
+    })
+  }
+
+  function onClick(e) {
+    if (!inspectMode) return
+    e.preventDefault()
+    e.stopPropagation()
+    const target = hoveredEl || document.elementFromPoint(e.clientX, e.clientY)
+    if (!target || target === document.documentElement) return
+
+    const info = collectMatchedSelectors(target)
+    const cs = getComputedStyle(target)
+    window.parent.postMessage({
+      type: 'design-console-element-picked',
+      element: {
+        ...info,
+        computed: {
+          fontSize: cs.fontSize,
+          lineHeight: cs.lineHeight,
+          letterSpacing: cs.letterSpacing,
+          padding: cs.padding,
+          margin: cs.margin,
+          gap: cs.gap,
+          borderRadius: cs.borderRadius,
+          color: cs.color,
+          backgroundColor: cs.backgroundColor,
+          transition: cs.transition,
+        },
+      },
+    }, '*')
+  }
+
+  function replayMotion(payload) {
+    const selectors = Array.isArray(payload) ? payload : (payload?.selectors || [])
+    const label = payload?.label || ''
+    const isAnimHint = Boolean(payload?.isAnimation)
+    const unique = queryMatchedElements(selectors)
+      .filter(el => el.tagName.toLowerCase() !== 'body' && el.tagName.toLowerCase() !== 'html')
+      .slice(0, 8)
+
+    if (!unique.length) return
+
+    const first = unique[0]
+    const rect = first.getBoundingClientRect()
+    if (rect.top < 20 || rect.bottom > window.innerHeight - 20) {
+      first.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+
+    const root = ensureOverlayRoot()
+    addHudPill(root, `▶ 正在播放动效：${label || '实时过渡预览'}`, 'blue')
+
+    const run = () => {
+      unique.forEach((el, idx) => {
+        const cs = getComputedStyle(el)
+        const hasAnim = cs.animationName && cs.animationName !== 'none'
+        if (hasAnim && (isAnimHint || /enter|pulse|anim/i.test(label))) {
+          const prevAnim = el.style.animation
+          el.style.animation = 'none'
+          void el.offsetWidth
+          el.style.animation = prevAnim || ''
+          return
+        }
+
+        // Play a vivid kinetic preview using the element's live transition timing & easing
+        const dur = cs.transitionDuration && cs.transitionDuration !== '0s'
+          ? cs.transitionDuration.split(',')[0].trim()
+          : (payload?.duration || '0.35s')
+        const ease = cs.transitionTimingFunction
+          ? cs.transitionTimingFunction.split(',')[0].trim()
+          : (payload?.easing || 'cubic-bezier(0.16, 1, 0.3, 1)')
+        const ms = dur.endsWith('ms') ? parseFloat(dur) : (parseFloat(dur) || 0.35) * 1000
+
+        const prevDisplay = el.style.display
+        const prevTransition = el.style.transition
+        const prevTransform = el.style.transform
+        const prevBoxShadow = el.style.boxShadow
+
+        if (cs.display === 'inline') el.style.display = 'inline-block'
+        el.style.transition = `transform ${dur} ${ease}, box-shadow ${dur} ${ease}`
+
+        setTimeout(() => {
+          el.style.transform = 'translateY(-10px) scale(1.04)'
+          el.style.boxShadow = '0 16px 34px rgba(193, 80, 46, 0.24)'
+          setTimeout(() => {
+            el.style.transform = prevTransform
+            el.style.boxShadow = prevBoxShadow
+            setTimeout(() => {
+              el.style.transition = prevTransition
+              el.style.display = prevDisplay
+              scheduleHighlightRender()
+            }, Math.max(220, ms + 80))
+          }, Math.max(320, ms + 120))
+        }, idx * 45)
+      })
+    }
+
+    setTimeout(run, rect.top < 20 || rect.bottom > window.innerHeight - 20 ? 320 : 20)
+  }
+
+  window.addEventListener('mousemove', onMouseMove, true)
+  window.addEventListener('click', onClick, true)
+  window.addEventListener('scroll', scheduleHighlightRender, true)
+  window.addEventListener('resize', scheduleHighlightRender)
+
+  window.addEventListener('message', (event) => {
+    const data = event.data
+    if (!data || typeof data !== 'object') return
+
+    if (data.type === 'design-console-live-css') {
+      applyLiveCss(data.css)
+      return
+    }
+
+    if (data.type === 'design-console-compare') {
+      setCompareOriginal(data.active)
+      return
+    }
+
+    if (data.type === 'design-console-inspect-mode') {
+      inspectMode = Boolean(data.enabled)
+      document.documentElement.style.cursor = inspectMode ? 'crosshair' : ''
+      if (!inspectMode) {
+        hoveredEl = null
+        renderActiveHighlight(false)
+      } else {
+        clearOverlay()
+      }
+      return
+    }
+
+    if (data.type === 'design-console-match-element') {
+      const target = hoveredEl
+      if (!target) return
+      const matched = matchSelectorsInDoc(target, data.selectors || [])
+      window.parent.postMessage({
+        type: 'design-console-element-matched',
+        matched,
+      }, '*')
+      return
+    }
+
+    if (data.type === 'design-console-probe-selectors') {
+      const selectors = Array.isArray(data.selectors) ? data.selectors : []
+      const present = []
+      for (const sel of selectors) {
+        if (queryMatchedElements([sel]).length > 0) present.push(sel)
+      }
+      const visibleEls = document.body ? document.body.querySelectorAll('*').length : 0
+      window.parent.postMessage({
+        type: 'design-console-probe-result',
+        present,
+        isEmptyDom: visibleEls < 3,
+      }, '*')
+      return
+    }
+
+    if (data.type === 'design-console-replay-motion') {
+      replayMotion(data)
+      return
+    }
+
+    if (data.type === 'design-console-highlight') {
+      if (data.clear) {
+        activeHighlight = null
+        clearOverlay()
+        return
+      }
+
+      activeHighlight = {
+        tokenId: data.tokenId,
+        selectors: Array.isArray(data.selectors) ? data.selectors : [],
+        label: data.label || '',
+        value: data.value || '',
+        showBoxModel: Boolean(data.showBoxModel),
+        media: data.media || '',
+        subtle: Boolean(data.subtle),
+      }
+
+      if (data.scrollIntoView) {
+        const elements = queryMatchedElements(activeHighlight.selectors)
+        const first = elements.find(el => {
+          const t = el.tagName.toLowerCase()
+          return t !== 'body' && t !== 'html'
+        })
+        if (first) {
+          const rect = first.getBoundingClientRect()
+          const outOfView = rect.top < 20 || rect.bottom > window.innerHeight - 20
+          if (outOfView) {
+            first.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            // Keep tracking smoothly while smooth-scroll animates
+            if (scrollTrackTimer) clearInterval(scrollTrackTimer)
+            let ticks = 0
+            scrollTrackTimer = setInterval(() => {
+              renderActiveHighlight(ticks === 0)
+              ticks++
+              if (ticks > 20) {
+                clearInterval(scrollTrackTimer)
+                scrollTrackTimer = null
+              }
+            }, 35)
+            return
+          }
+        }
+      }
+
+      renderActiveHighlight(Boolean(data.pulse))
+    }
+  })
+
+  let domNotifyTimer = null
+  function notifyDomChanged() {
+    if (domNotifyTimer) clearTimeout(domNotifyTimer)
+    domNotifyTimer = setTimeout(() => {
+      try {
+        window.parent.postMessage({ type: 'design-console-dom-updated' }, '*')
+      } catch {}
+    }, 320)
+  }
+
+  function startDomObserver() {
+    if (!document.body || typeof MutationObserver === 'undefined') return
+    const observer = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        const target = m.target
+        if (target && target.id && String(target.id).startsWith('design-console-')) continue
+        if (target && target.closest && target.closest(`#${OVERLAY_ID}`)) continue
+        if (m.addedNodes.length || m.removedNodes.length || m.attributeName === 'class') {
+          notifyDomChanged()
+          break
+        }
+      }
+    })
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] })
+  }
+
+  window.addEventListener('popstate', notifyDomChanged)
+  window.addEventListener('hashchange', notifyDomChanged)
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      startDomObserver()
+      notifyDomChanged()
+    })
+  } else {
+    startDomObserver()
+  }
+  window.addEventListener('load', notifyDomChanged)
+
+  try {
+    window.parent.postMessage({ type: 'design-console-bridge-ready' }, '*')
+  } catch {}
+})()
+</script>
   </head>
   <body>
     <div id="root"></div>

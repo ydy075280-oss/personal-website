@@ -1,30 +1,56 @@
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { fetchWorks, subscribeWorksUpdate, getWorkCover } from '../lib/works'
 import WorkModal from './WorkModal'
+
+const GAP_CODE_LINES = [
+  { text: '// works-stage.jsx', dim: true },
+  { text: 'track.x = -scrollX', dim: false },
+  { text: 'card.y = rise(scrollX, 2 / 3)', dim: false },
+  { text: 'gap.squeeze({ width: "0.24em" })', dim: false },
+]
+
+function clamp(v, min, max) {
+  return Math.max(min, Math.min(max, v))
+}
+
+function padIndex(n) {
+  return String(n).padStart(2, '0')
+}
 
 export default function Works() {
   const [works, setWorks] = useState([])
   const [selected, setSelected] = useState(null)
-  const [activeTitle, setActiveTitle] = useState('')
-  const containerRef = useRef(null)
-  const trackRef = useRef(null)
+  const [activeIndex, setActiveIndex] = useState(1)
+  const [isDesktopMotion, setIsDesktopMotion] = useState(true)
 
-  // 轮播状态
-  const stateRef = useRef({
-    current: 0,      // 当前索引（可带小数，实现平滑过渡）
-    target: 0,       // 目标索引
-    isDragging: false,
-    startX: 0,
-    startY: 0,
-    lastX: 0,
-    velocity: 0,
-    lastTime: 0,
-    moved: false,    // 是否为「拖动」（区分点击与拖拽）
-    downTarget: null,
+  const sectionRef = useRef(null)
+  const stageRef = useRef(null)
+  const trackRef = useRef(null)
+  const canvasRef = useRef(null)
+  const cardRefs = useRef([])
+  const cellRefs = useRef([])
+  const progressBarRef = useRef(null)
+  const gapWinRef = useRef(null)
+  const gapCardRef = useRef(null)
+  const activeIdxRef = useRef(1)
+
+  const motionRef = useRef({
+    vw: 1440,
+    vh: 900,
+    maxX: 0,
+    squeezeScroll: 0,
+    totalScroll: 0,
+    riseDistance: 680,
+    gapBaseWidth: 260,
+    currentScroll: 0,
+    targetScroll: 0,
+    visible: false,
+    cellLefts: [],
     rafId: null,
+    time: 0,
   })
 
-  // 读取作品配置；后台改动后会自动重新拉取（不重置轮播位置）
+  // 读取作品配置；后台改动后会自动重新拉取
   useEffect(() => {
     let alive = true
     const load = async () => {
@@ -39,218 +65,406 @@ export default function Works() {
     return subscribeWorksUpdate(load)
   }, [])
 
-  // 动画循环
-  const animate = useCallback(() => {
-    const state = stateRef.current
+  // 检测桌面端与「减少动态效果」偏好
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const mqDesktop = window.matchMedia('(min-width: 901px)')
+    const mqMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const update = () => setIsDesktopMotion(mqDesktop.matches && !mqMotion.matches)
+    update()
+    mqDesktop.addEventListener('change', update)
+    mqMotion.addEventListener('change', update)
+    return () => {
+      mqDesktop.removeEventListener('change', update)
+      mqMotion.removeEventListener('change', update)
+    }
+  }, [])
+
+  // 主滚动驱动 + 视口画布光影与跟随珠光球
+  useEffect(() => {
+    const section = sectionRef.current
+    const stage = stageRef.current
     const track = trackRef.current
-    if (!track || works.length === 0) return
+    const canvas = canvasRef.current
+    if (!section || !stage || !track || works.length === 0) return
 
-    // 物理：速度衰减 + 向目标吸附
-    const k = 0.16        // 弹簧系数
-    const damping = 0.62  // 速度衰减（增大 = 衰减稍慢，保留一点回弹）
-
-    const diff = state.target - state.current
-    state.velocity += diff * k
-    state.velocity *= damping
-    state.current += state.velocity
-
-    // 应用变换（无限循环：current 对作品数量取模）
-    const items = track.children
-    const containerWidth = track.parentElement.clientWidth
-    const centerX = containerWidth / 2
-    const n = works.length
-
-    // 循环索引：让 current 无限延伸，计算最近的真实索引用于标题
-    const loopedCurrent = ((state.current % n) + n) % n
-    let nearestIdx = Math.round(loopedCurrent)
-    nearestIdx = ((nearestIdx % n) + n) % n
-    const newTitle = works[nearestIdx]?.title || ''
-    if (newTitle !== activeTitle) setActiveTitle(newTitle)
-
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i]
-      // 计算循环距离：找到最短路径（考虑绕圈）
-      let dist = i - loopedCurrent
-      if (dist > n / 2) dist -= n
-      if (dist < -n / 2) dist += n
-      const absDist = Math.abs(dist)
-
-      // 位置：中心放大，两侧按曲线排列
-      // 间距按「中心卡视觉半宽 + 相邻卡半宽 + 固定间隙」计算，保证卡片之间始终留有空隙
-      const cardHalf = (items[0]?.offsetWidth || 440) / 2
-      const spacing = cardHalf * 2.6
-      const x = dist * spacing
-
-      // 缩放：中心 1.3，相邻为 1，向外继续递减
-      let scale = 1.3 - absDist * 0.3
-      scale = Math.max(0.5, scale)
-
-      // 透明度
-      let opacity = 1 - absDist * 0.16
-      opacity = Math.max(0.35, opacity)
-
-      // Z轴层级
-      const zIndex = 100 - Math.round(absDist * 10)
-
-      item.style.transform = `translateX(${centerX + x - cardHalf}px) translateY(-50%) scale(${scale})`
-      item.style.opacity = opacity
-      item.style.zIndex = zIndex
+    // 移动端或减少动态效果：清除内联样式，回退为纵向排版
+    if (!isDesktopMotion) {
+      section.style.height = ''
+      track.style.transform = ''
+      cardRefs.current.forEach((el) => {
+        if (el) el.style.transform = ''
+      })
+      if (gapWinRef.current) {
+        gapWinRef.current.style.width = ''
+        gapWinRef.current.style.opacity = ''
+      }
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = ''
+      }
+      return
     }
 
-    state.rafId = requestAnimationFrame(animate)
-  }, [works.length])
+    const m = motionRef.current
+    const ctx = canvas ? canvas.getContext('2d') : null
 
-  // 启动动画
-  useEffect(() => {
-    if (works.length === 0) return
-    const state = stateRef.current
-    state.rafId = requestAnimationFrame(animate)
+    const resizeCanvas = () => {
+      if (!canvas || !stage) return
+      const rect = stage.getBoundingClientRect()
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr))
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr))
+      canvas.style.width = `${rect.width}px`
+      canvas.style.height = `${rect.height}px`
+      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    }
+
+    const measure = () => {
+      const vw = stage.clientWidth || window.innerWidth
+      const vh = stage.clientHeight || window.innerHeight
+      m.vw = vw
+      m.vh = vh
+      m.riseDistance = Math.round(clamp(vh * 0.78, 420, 760))
+
+      // 测量卡片自然宽度，确保结尾挤压动画不跳变
+      if (gapCardRef.current) {
+        m.gapBaseWidth = Math.max(180, gapCardRef.current.offsetWidth)
+      }
+
+      // 测量每个作品单元在横向轨道内的起点
+      m.cellLefts = works.map((_, i) => {
+        const cell = cellRefs.current[i]
+        return cell ? cell.offsetLeft : 0
+      })
+
+      const trackWidth = track.scrollWidth
+      m.maxX = Math.max(0, trackWidth - vw)
+      m.squeezeScroll = Math.round(clamp(vw * 0.42, 320, 640))
+      m.totalScroll = m.maxX + m.squeezeScroll
+
+      section.style.height = `${vh + m.totalScroll}px`
+      resizeCanvas()
+
+      // 立即同步目标滚动量
+      const rect = section.getBoundingClientRect()
+      m.targetScroll = clamp(-rect.top, 0, m.totalScroll)
+      m.currentScroll = m.targetScroll
+      applyTransforms(m.currentScroll)
+    }
+
+    const applyTransforms = (scrollProgressPx) => {
+      const x = clamp(scrollProgressPx, 0, m.maxX)
+      track.style.transform = `translate3d(${-x}px, 0, 0)`
+
+      // 卡片对角错落上浮：第 0 张与标题并排落位；后续卡片随进入视口按 2/3 斜率上浮
+      const riseTravel = m.riseDistance * 1.5
+      let nearestIdx = 1
+      let bestDist = Infinity
+      const viewportCenter = x + m.vw * 0.56
+
+      for (let i = 0; i < works.length; i++) {
+        const card = cardRefs.current[i]
+        const cellLeft = m.cellLefts[i] ?? 0
+        const cellWidth = cellRefs.current[i]?.offsetWidth || m.vw * 0.5
+
+        if (card) {
+          if (i === 0) {
+            card.style.transform = 'translate3d(0, 0, 0)'
+          } else {
+            const startX = cellLeft - m.vw
+            const p = clamp((x - startX) / riseTravel, 0, 1)
+            const y = (1 - p) * m.riseDistance
+            card.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`
+          }
+        }
+
+        const cellCenter = cellLeft + cellWidth * 0.5
+        const d = Math.abs(cellCenter - viewportCenter)
+        if (d < bestDist) {
+          bestDist = d
+          nearestIdx = i + 1
+        }
+      }
+
+      if (nearestIdx !== activeIdxRef.current) {
+        activeIdxRef.current = nearestIdx
+        setActiveIndex(nearestIdx)
+      }
+
+      // 顶部/底部细线进度条
+      if (progressBarRef.current && m.totalScroll > 0) {
+        const ratio = clamp(scrollProgressPx / m.totalScroll, 0, 1)
+        progressBarRef.current.style.transform = `scaleX(${ratio.toFixed(4)})`
+      }
+
+      // 结尾过门挤压动画：代码窗口随最终滚动收拢至 0.24em 间距
+      if (gapWinRef.current && gapCardRef.current) {
+        const squeezeP =
+          m.squeezeScroll > 0
+            ? clamp((scrollProgressPx - m.maxX) / (m.squeezeScroll * 0.85), 0, 1)
+            : 0
+        const eased = squeezeP * squeezeP * (3 - 2 * squeezeP)
+        const targetWidth = m.gapBaseWidth * (1 - eased) + 8 * eased
+        gapWinRef.current.style.width = `${targetWidth.toFixed(1)}px`
+        gapWinRef.current.style.opacity = `${(1 - eased * 0.98).toFixed(3)}`
+        gapCardRef.current.style.transform = `scale(${(1 - eased * 0.06).toFixed(3)})`
+      }
+    }
+
+    const drawCanvas = (scrollRatio) => {
+      if (!ctx || !canvas) return
+      const w = m.vw
+      const h = m.vh
+      const t = m.time
+
+      ctx.clearRect(0, 0, w, h)
+
+      // 柔缓移动的暖暗流光层（呼应参考站的沙影波纹，适配深色编辑底）
+      const blobs = [
+        {
+          x: w * (0.22 + 0.14 * Math.sin(t * 0.28 + scrollRatio * 2.2)),
+          y: h * (0.28 + 0.12 * Math.cos(t * 0.22)),
+          r: Math.max(w, h) * 0.44,
+          color: 'rgba(226, 117, 79, 0.055)',
+        },
+        {
+          x: w * (0.76 + 0.12 * Math.cos(t * 0.24 - scrollRatio * 2.8)),
+          y: h * (0.68 + 0.14 * Math.sin(t * 0.19 + scrollRatio * 1.4)),
+          r: Math.max(w, h) * 0.48,
+          color: 'rgba(200, 178, 148, 0.048)',
+        },
+        {
+          x: w * (0.48 + 0.2 * Math.sin(t * 0.15 + scrollRatio * 4.0)),
+          y: h * (0.5 + 0.1 * Math.cos(t * 0.27)),
+          r: Math.max(w, h) * 0.36,
+          color: 'rgba(236, 232, 226, 0.025)',
+        },
+      ]
+
+      for (const b of blobs) {
+        const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r)
+        g.addColorStop(0, b.color)
+        g.addColorStop(1, 'rgba(11, 10, 9, 0)')
+        ctx.fillStyle = g
+        ctx.fillRect(0, 0, w, h)
+      }
+
+      // 细微漂移的斜向流光线
+      ctx.save()
+      ctx.strokeStyle = 'rgba(236, 232, 226, 0.028)'
+      ctx.lineWidth = 1
+      for (let k = 0; k < 3; k++) {
+        ctx.beginPath()
+        const baseY = h * (0.28 + k * 0.22)
+        const phase = t * (0.18 + k * 0.05) + scrollRatio * (3 + k * 1.2)
+        for (let px = -40; px <= w + 40; px += 64) {
+          const wave = Math.sin(px * 0.0042 + phase) * 26 + Math.cos(px * 0.002 + phase * 0.7) * 14
+          if (px === -40) ctx.moveTo(px, baseY + wave)
+          else ctx.lineTo(px, baseY + wave)
+        }
+        ctx.stroke()
+      }
+      ctx.restore()
+    }
+
+    const onScroll = () => {
+      const rect = section.getBoundingClientRect()
+      m.targetScroll = clamp(-rect.top, 0, m.totalScroll)
+    }
+
+    let lastFrame = performance.now()
+    const tick = (now) => {
+      const dt = Math.min((now - lastFrame) / 1000, 0.05)
+      lastFrame = now
+      m.time += dt
+
+      // 平滑插值滚动进度，滚轮丝滑、拖拽滚动条依然跟手
+      const diff = m.targetScroll - m.currentScroll
+      if (Math.abs(diff) > 0.25) {
+        m.currentScroll += diff * (1 - Math.exp(-dt * 12))
+        applyTransforms(m.currentScroll)
+      } else if (diff !== 0) {
+        m.currentScroll = m.targetScroll
+        applyTransforms(m.currentScroll)
+      }
+
+      if (m.visible) {
+        const ratio = m.totalScroll > 0 ? m.currentScroll / m.totalScroll : 0
+        drawCanvas(ratio)
+      }
+
+      m.rafId = requestAnimationFrame(tick)
+    }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        m.visible = entries.some((en) => en.isIntersecting)
+      },
+      { threshold: 0.01 }
+    )
+    io.observe(section)
+
+    const ro = new ResizeObserver(() => measure())
+    ro.observe(stage)
+
+    measure()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', measure)
+    m.rafId = requestAnimationFrame(tick)
+
     return () => {
-      if (state.rafId) cancelAnimationFrame(state.rafId)
+      if (m.rafId) cancelAnimationFrame(m.rafId)
+      io.disconnect()
+      ro.disconnect()
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', measure)
     }
-  }, [works.length, animate])
+  }, [works, isDesktopMotion])
 
-  // 滚轮控制
-  useEffect(() => {
-    const container = containerRef.current
-    if (!container || works.length === 0) return
-
-    const onWheel = (e) => {
-      if (window.innerWidth <= 900) return
-      e.preventDefault()
-      const state = stateRef.current
-      state.target += e.deltaY * 0.008
-    }
-
-    container.addEventListener('wheel', onWheel, { passive: false })
-    return () => container.removeEventListener('wheel', onWheel)
-  }, [works.length])
-
-  // 拖拽控制
-  useEffect(() => {
-    const container = containerRef.current
-    if (!container || works.length === 0) return
-    const state = stateRef.current
-
-    const onPointerDown = (e) => {
-      state.isDragging = true
-      state.startX = e.clientX
-      state.startY = e.clientY
-      state.lastX = e.clientX
-      state.lastTime = Date.now()
-      state.velocity = 0
-      state.moved = false
-      // pointer capture 之后 event.target 会变成容器，先记下真正点到的元素
-      state.downTarget = e.target
-      container.setPointerCapture(e.pointerId)
-      container.style.cursor = 'grabbing'
-    }
-
-    const onPointerMove = (e) => {
-      if (!state.isDragging) return
-      const dx = e.clientX - state.lastX
-      const dt = Date.now() - state.lastTime
-      state.lastX = e.clientX
-      state.lastTime = Date.now()
-
-      // 位移超过阈值就标记为「拖动」，避免松手时误触发点击
-      if (Math.abs(e.clientX - state.startX) > 6 || Math.abs(e.clientY - state.startY) > 6) {
-        state.moved = true
-      }
-
-      // 直接移动目标
-      state.target -= dx * 0.006
-
-      // 计算速度用于惯性
-      if (dt > 0) {
-        state.velocity = -dx / dt * 0.015
-      }
-    }
-
-    const onPointerUp = () => {
-      if (!state.isDragging) return
-      state.isDragging = false
-      container.style.cursor = 'grab'
-
-      // 没有拖动 → 视为点击，打开对应作品的详情
-      if (!state.moved) {
-        const card = state.downTarget?.closest?.('.work-carousel-card')
-        const idx = card ? Number(card.dataset.index) : NaN
-        if (!Number.isNaN(idx) && works[idx]) setSelected(works[idx])
-      }
-
-      // 惯性滑动
-      const inertia = () => {
-        if (state.isDragging) return
-        state.velocity *= 0.55
-        if (Math.abs(state.velocity) < 0.001) return
-        state.target += state.velocity
-        requestAnimationFrame(inertia)
-      }
-      inertia()
-    }
-
-    container.addEventListener('pointerdown', onPointerDown)
-    container.addEventListener('pointermove', onPointerMove)
-    container.addEventListener('pointerup', onPointerUp)
-    container.addEventListener('pointerleave', onPointerUp)
-
-    return () => {
-      container.removeEventListener('pointerdown', onPointerDown)
-      container.removeEventListener('pointermove', onPointerMove)
-      container.removeEventListener('pointerup', onPointerUp)
-      container.removeEventListener('pointerleave', onPointerUp)
-    }
-  }, [works])
+  const totalCount = works.length
 
   return (
-    <div className="home-works" id="home-works">
-      <div className="section-header">
-        <div className="section-header-row">
-          <div>
-            <h2>精选作品</h2>
-            <p>从概念到落地的完整设计实践。在此区域滚动鼠标横向浏览。</p>
-          </div>
-          <a className="section-more" href="#/works">更多 →</a>
-        </div>
-      </div>
+    <section className="home-works" id="home-works" ref={sectionRef} aria-label="精选作品">
+      <div className="works-stage" ref={stageRef}>
+        {/* 背景流光波纹 */}
+        <canvas className="works-ambient-canvas" ref={canvasRef} aria-hidden="true" />
 
-      <div className="works-active-title">
-        {activeTitle}
-      </div>
-
-      <div className="works-carousel" ref={containerRef}>
-        <div className="works-carousel-track" ref={trackRef}>
-          {works.map((work, i) => (
-            <div
-              className="work-carousel-card"
-              key={work.id}
-              data-index={i}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => { if (e.key === 'Enter') setSelected(work) }}
-            >
-              <div className="work-carousel-img-wrap">
-                {getWorkCover(work) ? (
-                  <img src={getWorkCover(work)} alt={work.title} />
-                ) : (
-                  <div className="work-carousel-placeholder">{work.title[0]}</div>
-                )}
+        <div className="works-track" ref={trackRef}>
+          {/* 起始导览单元（50vw，与首张作品并排呈现） */}
+          <div className="works-cell works-lead-cell">
+            <div className="works-lead-inner">
+              <div className="works-lead-eyebrow">
+                <span className="works-lead-dot" aria-hidden="true" />
+                <span>SELECTED WORK</span>
               </div>
-              <div className="work-carousel-info">
-                <h3>{work.title}</h3>
-                <div className="work-carousel-meta">
-                  {work.meta?.[0] && <span>{work.meta[0]}</span>}
-                  {work.meta?.[1] && <span>{work.meta[1]}</span>}
-                </div>
+              <h2 className="works-lead-title">
+                精选<em>作品.</em>
+              </h2>
+              <p className="works-lead-desc">
+                从概念到落地的完整设计实践。
+                <br />
+                向下滚动，横向浏览全部案例。
+              </p>
+
+              <div className="works-lead-footer">
+                <span className="works-lead-counter">
+                  {padIndex(activeIndex)} / {padIndex(totalCount || 1)}
+                </span>
+                <a className="works-lead-more" href="#/works">
+                  全部作品 <span aria-hidden="true">→</span>
+                </a>
               </div>
             </div>
-          ))}
+          </div>
+
+          {/* 作品卡片单元（每张 50vw，第 0 张平齐落位，第 1+ 张沿 2/3 斜率错落上浮） */}
+          {works.map((work, i) => {
+            const cover = getWorkCover(work)
+            const idxLabel = padIndex(i + 1)
+            return (
+              <div
+                className="works-cell works-card-cell"
+                key={work.id}
+                ref={(el) => {
+                  cellRefs.current[i] = el
+                }}
+              >
+                <article
+                  className="works-card"
+                  ref={(el) => {
+                    cardRefs.current[i] = el
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="works-card-plate"
+                    onClick={() => setSelected(work)}
+                    aria-label={`查看作品：${work.title}`}
+                  >
+                    {cover ? (
+                      <img src={cover} alt={work.title} loading={i < 3 ? 'eager' : 'lazy'} />
+                    ) : (
+                      <div className="works-card-placeholder">{work.title?.[0] || 'W'}</div>
+                    )}
+                  </button>
+
+                  <div className="works-card-foot">
+                    <h3 className="works-card-title">{work.title}</h3>
+
+                    <div className="works-card-row">
+                      <span className="works-card-index-note">
+                        CASE {idxLabel}
+                        {work.status ? ` · ${work.status}` : ''}
+                      </span>
+                      <button
+                        type="button"
+                        className="works-card-cta"
+                        onClick={() => setSelected(work)}
+                      >
+                        VIEW <span aria-hidden="true">→</span>
+                      </button>
+                    </div>
+
+                    <div className="works-card-tags">
+                      {work.meta?.map((m, mi) => (
+                        <span className="works-card-tag" key={mi}>
+                          {m}
+                        </span>
+                      ))}
+                      {work.status && <span className="works-card-tag works-card-tag--accent">{work.status}</span>}
+                    </div>
+                  </div>
+                </article>
+              </div>
+            )
+          })}
+
+          {/* 结尾收束单元（100vw：中间代码窗口随滚动挤压合拢） */}
+          <div className="works-cell works-throughline-cell">
+            <div className="works-throughline-inner">
+              <div className="works-throughline-line">
+                <span className="works-throughline-phrase">设计于形，</span>
+                <span className="works-gap-win" ref={gapWinRef} aria-hidden="true">
+                  <span className="works-gap-card" ref={gapCardRef}>
+                    <span className="works-gap-chrome">
+                      <i />
+                      <i />
+                      <i />
+                      <span>motion.scroll</span>
+                    </span>
+                    <span className="works-gap-code">
+                      {GAP_CODE_LINES.map((line, li) => (
+                        <span
+                          key={li}
+                          className={`works-gap-line${line.dim ? ' is-dim' : ''}`}
+                        >
+                          {line.text}
+                          {li === GAP_CODE_LINES.length - 1 && (
+                            <span className="works-gap-caret" />
+                          )}
+                        </span>
+                      ))}
+                    </span>
+                  </span>
+                </span>
+                <span className="works-throughline-phrase">落于器物。</span>
+              </div>
+
+              <a className="works-throughline-link" href="#/works">
+                浏览全部 {totalCount} 件作品 <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        {/* 底部细线进度指示 */}
+        <div className="works-stage-progress" aria-hidden="true">
+          <div className="works-stage-progress-bar" ref={progressBarRef} />
         </div>
       </div>
 
-      {/* 作品完整详情：封面大图 + 全部图片长栏 */}
+      {/* 作品完整详情弹窗 */}
       {selected && <WorkModal work={selected} onClose={() => setSelected(null)} />}
-    </div>
+    </section>
   )
 }

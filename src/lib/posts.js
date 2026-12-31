@@ -46,7 +46,6 @@ function htmlToExcerpt(html, maxLen = 200) {
     .replace(/<\/(p|div|h[1-6]|li|blockquote|pre)>/gi, '\n')
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<[^>]+>/g, '')
-  // 还原常见 HTML 实体
   const decoded = withBreaks
     .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&')
@@ -171,7 +170,6 @@ export function usePosts() {
     }
     listeners.add(onUpdate)
 
-    // 首次挂载时总是静默拉取一次最新数据（如果有 sessionStorage 缓存则不阻塞首屏）
     fetchPosts({ force: false })
       .then((list) => {
         setPosts(list)

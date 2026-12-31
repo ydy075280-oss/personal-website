@@ -139,7 +139,7 @@ export default function App() {
 
 /* Dirtverse 风格的无限滚动品牌横幅 */
 function Marquee() {
-  const items = ['YANGZHI', '工业设计师', '作品 · 洞察', '设计 × 思考']
+  const items = ['YANGZHI', '设计研究者', '跨学科创作者', '实体设计 × AI']
   // 复制一份实现无缝循环
   const track = [...items, ...items, ...items, ...items]
   return (
