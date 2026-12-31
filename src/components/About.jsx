@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const philosophy = [
-  { title: '文化是土壤', desc: '任何脱离文化语境的产品都是无根之木。理解文化，才能理解真正的需求。' },
-  { title: '技术是工具', desc: '技术本身不是目的，而是实现人文关怀与美学追求的媒介。' },
-  { title: '生活是实验场', desc: '最好的研究对象是自己真实的日常生活，最好的验证是把想法付诸实践。' },
-  { title: '产品是回答', desc: '每个产品都是对某个问题的回答，而我始终在寻找更好的问题。' },
+  { title: '以工业设计为根基', desc: '从产品造型、材料与工艺出发，追问感觉与语义如何被具体形态呈现。' },
+  { title: '以当代艺术为视角', desc: '借当代艺术的眼光重新解读产品，把日常物件放回文化、社会与观念的语境中。' },
+  { title: '向底层提问', desc: '在人文社科与底层思维里追问设计之外的架构原理，寻找可迁移的方法，而不是表面风格。' },
+  { title: '让思考可被使用', desc: '通过实体设计与 AI 小项目，把抽象判断落成可触摸、能使用的东西。' },
 ]
 
 const socials = [
@@ -22,6 +22,35 @@ export default function About() {
   const [formData, setFormData] = useState({ name: '', email: '', message: '' })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitStatus, setSubmitStatus] = useState(null) // 'success' | 'error' | null
+
+  const picRef = useRef(null)
+  const headingRef = useRef(null)
+  const gridRef = useRef(null)
+
+  // 照片顶部对齐标题、底部对齐四张卡片：直接按实际渲染位置计算高度，避免样式缓存导致偏差
+  useEffect(() => {
+    const syncPicHeight = () => {
+      const pic = picRef.current
+      const heading = headingRef.current
+      const grid = gridRef.current
+      if (!pic || !heading || !grid) return
+
+      if (window.innerWidth <= 768) {
+        pic.style.height = ''
+        pic.style.aspectRatio = ''
+        return
+      }
+
+      const top = heading.getBoundingClientRect().top
+      const bottom = grid.getBoundingClientRect().bottom
+      pic.style.aspectRatio = 'auto'
+      pic.style.height = `${Math.max(0, Math.round(bottom - top))}px`
+    }
+
+    syncPicHeight()
+    window.addEventListener('resize', syncPicHeight)
+    return () => window.removeEventListener('resize', syncPicHeight)
+  }, [])
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -60,30 +89,28 @@ export default function About() {
       {/* 关于我 */}
       <div className="about-layout">
         <div className="profile-section">
-          <div className="profile-pic">
+          <div className="profile-pic" ref={picRef}>
             <img
               src="/profile.png"
               alt="Profile"
             />
           </div>
-          <div className="profile-label">工业设计师</div>
-          <div className="profile-name">YANGZHI</div>
         </div>
 
         <div className="bio-text">
-          <h2>关于我</h2>
+          <h2 ref={headingRef}>关于我</h2>
           <p>
-            我是一名工业设计师，也是创作者，关注文化、技术与生活方式的交叉地带。
-            在这里，我尝试用设计、写作与代码来回应一个问题：
-            我们如何在快速变化的时代中，创造既有意义又有美感的产品与体验？
+            我是 YANGZHI，一位以工业设计为根基的设计研究者与跨学科创作者。
+            习惯用当代艺术的眼光解读产品，在人文社科与底层思维里，
+            追问设计之外的架构原理。
           </p>
           <p>
-            我的实践横跨研究、设计与开发：观察文化现象，提炼可复用的方法论，
-            并将其转化为具体的作品。比起追逐热点，我更愿意做深、做透，
-            在实验中寻找属于自己的创造节奏。
+            我的实践一边打通“产品造型如何呈现感觉与语义”的底层逻辑，
+            一边通过实体设计与 AI 小项目，把思考落成可触摸、能使用的东西。
+            比起追逐热点，我更愿意做深、做透，在实验中寻找属于自己的创造节奏。
           </p>
 
-          <div className="philosophy-grid">
+          <div className="philosophy-grid" ref={gridRef}>
             {philosophy.map((item, idx) => (
               <div className="philosophy-item" key={idx}>
                 <h4>{item.title}</h4>
@@ -92,10 +119,11 @@ export default function About() {
             ))}
           </div>
 
-          <div className="contact-links">
-            <a href="mailto:yangzwy163@163.com" className="contact-link">发送邮件 →</a>
-            <a href="#" className="contact-link">查看简历 →</a>
-          </div>
+        </div>
+
+        <div className="contact-links">
+          <a href="mailto:yangzwy163@163.com" className="contact-link">发送邮件 →</a>
+          <a href="#" className="contact-link">查看简历 →</a>
         </div>
       </div>
 

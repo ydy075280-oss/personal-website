@@ -4,7 +4,7 @@ export default function Hero() {
       <div className="hero-inner">
         {/* 左侧：身份标签 + 主标题 */}
         <div className="hero-main">
-          <p className="hero-label">工业设计师 · 也做 AI 应用</p>
+          <p className="hero-label">设计研究者 · 跨学科创作者</p>
           <h1 className="hero-title">
             <span>做让人</span>
             <span className="hero-title-accent">真正喜欢</span>
@@ -15,12 +15,13 @@ export default function Hero() {
         {/* 右侧：自我介绍 */}
         <div className="hero-side">
           <p className="hero-lede">
-            我是 YANGZHI，一名工业设计师。一边做实体产品的工业设计——
-            消费电子、家居与硬件；一边自己把想法做成能用的 AI 工具。
+            我是 YANGZHI，一位以工业设计为根基的设计研究者与跨学科创作者。
+            习惯用当代艺术的眼光解读产品，也在人文社科与底层思维里，
+            追问设计之外的架构原理。
           </p>
           <p className="hero-lede">
-            这里收录我的作品与思考：从概念草图到落地产品，
-            也记录我对设计、社会与技术的一些观察。
+            这里收录我的作品与思考：一边打通“产品造型如何呈现感觉与语义”的底层逻辑，
+            一边通过实体设计与 AI 小项目，把思考落成可触摸、能使用的东西。
           </p>
         </div>
       </div>

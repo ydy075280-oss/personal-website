@@ -1,0 +1,426 @@
+{
+  "version": 1,
+  "tokens": {
+    "grp_9c641dd6da": {
+      "label": "三级/强调标题 · 字号",
+      "category": "字号与排版",
+      "value": "1.05rem",
+      "property": "font-size",
+      "selector": ".article-content h3",
+      "source": "统一控制 10 处样式",
+      "file": "src/styles.css",
+      "line": 2153,
+      "kind": "group",
+      "members": [
+        {
+          "id": "b30c373bbc",
+          "label": ".article-content h3 · font-size",
+          "category": "字号与排版",
+          "property": "font-size",
+          "selector": ".article-content h3",
+          "value": "1.25rem",
+          "originalValue": "1.25rem",
+          "source": "src/styles.css:2153",
+          "file": "src/styles.css",
+          "line": 2153,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".article-content h3"
+          ]
+        },
+        {
+          "id": "acad0009fa",
+          "label": ".bio-text > p · font-size",
+          "category": "字号与排版",
+          "property": "font-size",
+          "selector": ".bio-text > p",
+          "value": "1.15rem",
+          "originalValue": "1.15rem",
+          "source": "src/styles.css:1546",
+          "file": "src/styles.css",
+          "line": 1546,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".bio-text > p"
+          ]
+        },
+        {
+          "id": "e8805178c1",
+          "label": ".gallery-card-overlay h3 · font-size",
+          "category": "字号与排版",
+          "property": "font-size",
+          "selector": ".gallery-card-overlay h3",
+          "value": "1.25rem",
+          "originalValue": "1.25rem",
+          "source": "src/styles.css:1176",
+          "file": "src/styles.css",
+          "line": 1176,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".gallery-card-overlay h3"
+          ]
+        },
+        {
+          "id": "86c5c3ffee",
+          "label": ".home-insights .insights-long-title · font-size",
+          "category": "字号与排版",
+          "property": "font-size",
+          "selector": ".home-insights .insights-long-title",
+          "value": "1.25rem",
+          "originalValue": "1.25rem",
+          "source": "src/styles.css:940",
+          "file": "src/styles.css",
+          "line": 940,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".home-insights .insights-long-title"
+          ]
+        },
+        {
+          "id": "c01d43da49",
+          "label": ".insights-list-page .insight-card-title · font-size",
+          "category": "字号与排版",
+          "property": "font-size",
+          "selector": ".insights-list-page .insight-card-title",
+          "value": "1.25rem",
+          "originalValue": "1.25rem",
+          "source": "src/styles.css:323",
+          "file": "src/styles.css",
+          "line": 323,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".insights-list-page .insight-card-title"
+          ]
+        },
+        {
+          "id": "52d3566e5b",
+          "label": ".profile-name · font-size",
+          "category": "字号与排版",
+          "property": "font-size",
+          "selector": ".profile-name",
+          "value": "1.2rem",
+          "originalValue": "1.2rem",
+          "source": "src/styles.css:1532",
+          "file": "src/styles.css",
+          "line": 1532,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".profile-name"
+          ]
+        },
+        {
+          "id": "ca16724464",
+          "label": ".studio-list h3 · font-size",
+          "category": "字号与排版",
+          "property": "font-size",
+          "selector": ".studio-list h3",
+          "value": "0.8rem",
+          "originalValue": "0.8rem",
+          "source": "src/styles.css:2541",
+          "file": "src/styles.css",
+          "line": 2541,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".studio-list h3"
+          ]
+        },
+        {
+          "id": "c9c52d20f1",
+          "label": ".studio-preview h3 · font-size",
+          "category": "字号与排版",
+          "property": "font-size",
+          "selector": ".studio-preview h3",
+          "value": "0.8rem",
+          "originalValue": "0.8rem",
+          "source": "src/styles.css:2500",
+          "file": "src/styles.css",
+          "line": 2500,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".studio-preview h3"
+          ]
+        },
+        {
+          "id": "fb41b458e3",
+          "label": ".system-intro p · font-size",
+          "category": "字号与排版",
+          "property": "font-size",
+          "selector": ".system-intro p",
+          "value": "1.2rem",
+          "originalValue": "1.2rem",
+          "source": "src/styles.css:1424",
+          "file": "src/styles.css",
+          "line": 1424,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".system-intro p"
+          ]
+        },
+        {
+          "id": "0421464d0f",
+          "label": ".work-modal-close · font-size",
+          "category": "字号与排版",
+          "property": "font-size",
+          "selector": ".work-modal-close",
+          "value": "1.4rem",
+          "originalValue": "1.4rem",
+          "source": "src/styles.css:1013",
+          "file": "src/styles.css",
+          "line": 1013,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".work-modal-close"
+          ]
+        }
+      ],
+      "media": "",
+      "lockedAt": "2026-12-31T09:58:07.108Z"
+    },
+    "grp_f85675fc84": {
+      "label": "正文舒展 · 行高",
+      "category": "字号与排版",
+      "value": "2",
+      "property": "line-height",
+      "selector": ".ai-card-desc",
+      "source": "统一控制 13 处样式",
+      "file": "src/styles.css",
+      "line": 3401,
+      "kind": "group",
+      "members": [
+        {
+          "id": "159e8f8f33",
+          "label": ".ai-card-desc · line-height",
+          "category": "字号与排版",
+          "property": "line-height",
+          "selector": ".ai-card-desc",
+          "value": "1.9",
+          "originalValue": "1.9",
+          "source": "src/styles.css:3401",
+          "file": "src/styles.css",
+          "line": 3401,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".ai-card-desc"
+          ]
+        },
+        {
+          "id": "6af2d0598a",
+          "label": ".article-body · line-height",
+          "category": "字号与排版",
+          "property": "line-height",
+          "selector": ".article-body",
+          "value": "1.9",
+          "originalValue": "1.9",
+          "source": "src/styles.css:1369",
+          "file": "src/styles.css",
+          "line": 1369,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".article-body"
+          ]
+        },
+        {
+          "id": "727252b417",
+          "label": ".article-content · line-height",
+          "category": "字号与排版",
+          "property": "line-height",
+          "selector": ".article-content",
+          "value": "1.9",
+          "originalValue": "1.9",
+          "source": "src/styles.css:2120",
+          "file": "src/styles.css",
+          "line": 2120,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".article-content"
+          ]
+        },
+        {
+          "id": "8564cee056",
+          "label": ".bio-text > p · line-height",
+          "category": "字号与排版",
+          "property": "line-height",
+          "selector": ".bio-text > p",
+          "value": "1.7",
+          "originalValue": "1.7",
+          "source": "src/styles.css:1549",
+          "file": "src/styles.css",
+          "line": 1549,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".bio-text > p"
+          ]
+        },
+        {
+          "id": "0ea51397d7",
+          "label": ".hero-lede · line-height",
+          "category": "字号与排版",
+          "property": "line-height",
+          "selector": ".hero-lede",
+          "value": "2",
+          "originalValue": "2",
+          "source": "src/styles.css:115",
+          "file": "src/styles.css",
+          "line": 115,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".hero-lede"
+          ]
+        },
+        {
+          "id": "c627738f6f",
+          "label": ".home-insights .insights-long-excerpt · line-height",
+          "category": "字号与排版",
+          "property": "line-height",
+          "selector": ".home-insights .insights-long-excerpt",
+          "value": "1.9",
+          "originalValue": "1.9",
+          "source": "src/styles.css:945",
+          "file": "src/styles.css",
+          "line": 945,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".home-insights .insights-long-excerpt"
+          ]
+        },
+        {
+          "id": "3c877b577e",
+          "label": ".insights-list-page .insight-card-excerpt · line-height",
+          "category": "字号与排版",
+          "property": "line-height",
+          "selector": ".insights-list-page .insight-card-excerpt",
+          "value": "1.9",
+          "originalValue": "1.9",
+          "source": "src/styles.css:332",
+          "file": "src/styles.css",
+          "line": 332,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".insights-list-page .insight-card-excerpt"
+          ]
+        },
+        {
+          "id": "6aef32241d",
+          "label": ".insights-long-excerpt · line-height",
+          "category": "字号与排版",
+          "property": "line-height",
+          "selector": ".insights-long-excerpt",
+          "value": "1.9",
+          "originalValue": "1.9",
+          "source": "src/styles.css:251",
+          "file": "src/styles.css",
+          "line": 251,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".insights-long-excerpt"
+          ]
+        },
+        {
+          "id": "2151f55536",
+          "label": ".post-excerpt · line-height",
+          "category": "字号与排版",
+          "property": "line-height",
+          "selector": ".post-excerpt",
+          "value": "1.8",
+          "originalValue": "1.8",
+          "source": "src/styles.css:2112",
+          "file": "src/styles.css",
+          "line": 2112,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".post-excerpt"
+          ]
+        },
+        {
+          "id": "9fa431643b",
+          "label": ".studio-push-output · line-height",
+          "category": "字号与排版",
+          "property": "line-height",
+          "selector": ".studio-push-output",
+          "value": "1.7",
+          "originalValue": "1.7",
+          "source": "src/styles.css:3181",
+          "file": "src/styles.css",
+          "line": 3181,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".studio-push-output"
+          ]
+        },
+        {
+          "id": "f38d68554f",
+          "label": ".studio-textarea · line-height",
+          "category": "字号与排版",
+          "property": "line-height",
+          "selector": ".studio-textarea",
+          "value": "1.7",
+          "originalValue": "1.7",
+          "source": "src/styles.css:2473",
+          "file": "src/styles.css",
+          "line": 2473,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".studio-textarea"
+          ]
+        },
+        {
+          "id": "d566d12d09",
+          "label": ".system-intro p · line-height",
+          "category": "字号与排版",
+          "property": "line-height",
+          "selector": ".system-intro p",
+          "value": "1.7",
+          "originalValue": "1.7",
+          "source": "src/styles.css:1426",
+          "file": "src/styles.css",
+          "line": 1426,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".system-intro p"
+          ]
+        },
+        {
+          "id": "00f17825b0",
+          "label": ".works-lead-desc · line-height",
+          "category": "字号与排版",
+          "property": "line-height",
+          "selector": ".works-lead-desc",
+          "value": "1.85",
+          "originalValue": "1.85",
+          "source": "src/styles.css:514",
+          "file": "src/styles.css",
+          "line": 514,
+          "kind": "declaration",
+          "media": "",
+          "usages": [
+            ".works-lead-desc"
+          ]
+        }
+      ],
+      "media": "",
+      "lockedAt": "2026-12-31T09:58:23.720Z"
+    }
+  }
+}

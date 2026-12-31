@@ -28,7 +28,7 @@ export default function InsightsList() {
     )
     blockIo.observe(page)
 
-    const items = Array.from(page.querySelectorAll('.insights-long-item'))
+    const items = Array.from(page.querySelectorAll('.insight-card'))
     const viewportH = window.innerHeight
 
     items.forEach((el) => {
@@ -74,24 +74,27 @@ export default function InsightsList() {
         <p>这里是我关于社会/设计/政治哲学的观察与思考</p>
       </div>
 
-      <div className="insights-long-list">
+      <div className="insight-card-grid">
         {insights.map((item, idx) => (
-          <div
+          <article
             key={item.slug}
-            className="insights-long-item"
+            className="insight-card"
             onClick={() => openPost(item.slug)}
             role="button"
             tabIndex={0}
             onKeyDown={(e) => { if (e.key === 'Enter') openPost(item.slug) }}
           >
-            <div className="insights-long-main">
-              <span className="insights-long-title">{item.title}</span>
-              <p className="insights-long-excerpt">{item.excerpt}</p>
+            <div className="insight-card-top">
+              <span className="insight-card-index">{String(idx + 1).padStart(2, '0')}</span>
+              <span className="insight-card-arrow">↗</span>
             </div>
-            <span className="insights-long-sub">
-              {item.tag} · {item.date}
-            </span>
-          </div>
+            <h3 className="insight-card-title">{item.title}</h3>
+            <p className="insight-card-excerpt">{item.excerpt}</p>
+            <div className="insight-card-foot">
+              <span className="insight-card-tag">{item.tag}</span>
+              <span className="insight-card-date">{item.date}</span>
+            </div>
+          </article>
         ))}
       </div>
     </div>

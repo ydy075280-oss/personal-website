@@ -2,7 +2,7 @@ import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
 import { execSync } from 'node:child_process'
-import { dirname, join, extname } from 'node:path'
+import { dirname, join, extname, isAbsolute } from 'node:path'
 import {
   readdirSync, readFileSync, writeFileSync, mkdirSync, copyFileSync,
   existsSync, statSync, unlinkSync,
@@ -213,9 +213,9 @@ function buildFeed(siteUrl, distDir) {
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
     '  <channel>',
-    '    <title>创造试验室 | Creative Laboratory</title>',
+    '    <title>YANGZHI — 设计研究者与跨学科创作者</title>',
     `    <link>${base}</link>`,
-    '    <description>对文化、技术与设计的持续观察与思考</description>',
+    '    <description>以工业设计为根基的设计研究者与跨学科创作者，记录产品感觉与语义的底层逻辑、人文社科与底层思维，以及实体设计与 AI 小项目。</description>',
     `    <atom:link href="${base}feed.xml" rel="self" type="application/rss+xml"/>`,
     items,
     '  </channel>',
@@ -237,7 +237,7 @@ function buildSitePlugin() {
       outDir = config.build.outDir || 'dist'
     },
     closeBundle() {
-      const distDir = join(__dirname, outDir)
+      const distDir = isAbsolute(outDir) ? outDir : join(__dirname, outDir)
       // 1. 复制文章图片到 dist/images（md 中统一引用 /images/xxx）
       if (existsSync(imagesDir)) {
         mkdirSync(join(distDir, 'images'), { recursive: true })
